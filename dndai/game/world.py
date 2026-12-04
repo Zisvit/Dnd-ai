@@ -9,6 +9,8 @@ import re
 
 from dndai.core.colors import CYAN, GREEN, RESET, YELLOW
 from dndai.core.i18n import t
+from dndai.game import places, resources
+from dndai.game.map_art import art_lines
 from dndai.game.map_render import graph_lines, tree_lines
 
 # Голоса NPC: какой стиль "озвучки". Бот задаёт стиль в промпте,
@@ -107,6 +109,11 @@ class WorldState:
         # Карта v1: иерархия точек (parent/scale) и уровень обзора
         self.nodes = d.get("nodes", {}) or {}
         self.map_view = d.get("map_view") or None
+        # Мир живой: состояния мест и месторождения ресурсов
+        self.states = d.get("states", {}) or {}
+        self.production = d.get("production", {}) or {}
+        self.deposits = d.get("deposits", {}) or {}
+        self.stocks = d.get("stocks", {}) or {}
 
     def to_dict(self):
         out = {
@@ -123,6 +130,14 @@ class WorldState:
             out["nodes"] = self.nodes
         if self.map_view:
             out["map_view"] = self.map_view
+        if self.states:
+            out["states"] = self.states
+        if self.production:
+            out["production"] = self.production
+        if self.deposits:
+            out["deposits"] = self.deposits
+        if self.stocks:
+            out["stocks"] = self.stocks
         return out
 
     def connect(self, a, b):
@@ -171,6 +186,13 @@ class WorldState:
         if self.facts:
             facts_str = "; ".join(self.facts)
             lines.append(f"Установленные факты мира: {facts_str}")
+        changed = places.changed(self)
+        if changed:
+            items = [f"<<{name}>> — {places.describe(self, name)}" for name, _record in changed[:6]]
+            lines.append("Состояние мест: " + _cap_list(items, 260, "; "))
+        resource_line = self._resource_line()
+        if resource_line:
+            lines.append(resource_line)
         if self.npc_voices:
             voices = ", ".join(f"{{{{{k}}}}} = {v}" for k, v in self.npc_voices.items())
             lines.append(f"Голоса NPC: {voices}")
@@ -188,6 +210,30 @@ class WorldState:
             return True
         return False
 
+    def _resource_line(self):
+        """Короткая строка о ресурсах текущего места для промпта мастера."""
+
+        loc = self.location
+        kind = resources.production_type(self, loc)
+        if not kind:
+            return ""
+        parts = [resources.production_label(kind)]
+        out = ", ".join(f"{name} {amount}" for name, amount in resources.rates(self, loc))
+        if out:
+            parts.append(f"добыча: {out}")
+        store = ", ".join(f"{name} {amount}" for name, amount in resources.stock_rows(self, loc))
+        if store:
+            parts.append(f"склад: {store}")
+        land = ", ".join(
+            f"{name} {left}/{cap}"
+            for name, left, cap, _regen, dead in resources.deposit_rows(self, loc)
+            if not dead
+        )
+        if land:
+            parts.append(f"в земле: {land}")
+        line = "Ресурсы здесь: " + " · ".join(parts)
+        return line if len(line) <= 200 else line[:197] + "…"
+
     def set_location(self, loc):
         loc = loc.strip()
         if not loc:
@@ -203,6 +249,30 @@ class WorldState:
             self.npc_voices[npc] = tag
             return True
         return False
+
+    # ── Состояния мест ──────────────────────────────────────────────────
+
+    def state_of(self, name):
+        """Запись состояния места (или None)."""
+
+        return places.state_of(self, name)
+
+    def set_state(self, name, tag, note="", flags=(), day=None):
+        """Поставить состоянию месту. `цела` — сброс."""
+
+        return places.set_state(self, name, tag, note=note, flags=flags, day=day)
+
+    def clear_state(self, name):
+        return places.clear_state(self, name)
+
+    def is_passable(self, name):
+        return places.is_passable(self, name)
+
+    def is_visible(self, name):
+        return places.is_visible(self, name)
+
+    def has_market(self, name=None):
+        return places.has_market(self, name or self.location)
 
     # ── Карта v1: иерархия точек ─────────────────────────────────────────
 
@@ -237,7 +307,7 @@ class WorldState:
         for extra in extras:
             if extra and extra != loc and extra not in opts:
                 opts.append(extra)
-        return opts
+        return [name for name in opts if places.is_passable(self, name)]
 
     def _infer_scale(self, child, parent):
         """Уровень как у братьев, иначе на ступень ниже родителя."""
@@ -338,13 +408,13 @@ def show_world(world: WorldState):
     if world.facts:
         print(f"  {GREEN}{t('world.facts')}{RESET}")
         for f in world.facts:
-            print(f"    • {f}")
+            print(f"    {YELLOW}•{RESET} {CYAN}{f}{RESET}")
     else:
         print(f"  {YELLOW}{t('world.facts_empty')}{RESET}")
     if world.npc_voices:
         print(f"  {GREEN}{t('world.voices')}{RESET}")
         for npc, tag in world.npc_voices.items():
-            print(f"    {{{npc}}} → {VOICE_TAGS.get(tag, tag)}")
+            print(f"    {CYAN}{{{npc}}}{RESET} → {YELLOW}{VOICE_TAGS.get(tag, tag)}{RESET}")
     else:
         print(f"  {YELLOW}{t('world.voices_empty')}{RESET}")
 
@@ -519,6 +589,10 @@ def show_map(world: WorldState):
             and (world.scale_of(n) is None or parse_scale(world.scale_of(n)) == scale)
         ]
     points = [branch] + siblings
+    current = world.location if world.location in points else None
+    hidden = [name for name in points if name != current and not places.is_visible(world, name)]
+    if hidden:
+        points = [name for name in points if name not in hidden]
     point_set = set(points)
     links = []
     for index, a in enumerate(points):
@@ -528,9 +602,10 @@ def show_map(world: WorldState):
 
     print(f"  {YELLOW}{t('world.map_stats', points=len(points), links=len(links))}{RESET}")
     children = {name: len(world.children_of(name)) for name in points}
-    current = world.location if world.location in point_set else None
     focus = branch if branch != current else None
-    lines = graph_lines(
+    states = {name: world.state_of(name) for name in points}
+    lines, undrawn = art_lines(
+        scale,
         points,
         links,
         current=current,
@@ -538,9 +613,33 @@ def show_map(world: WorldState):
         visited=world.visited,
         children=children,
         width=MAP_ROW_WIDTH,
+        states=states,
     )
+    drew_art = bool(lines)
+    if not drew_art:
+        lines = graph_lines(
+            points,
+            links,
+            current=current,
+            focus=focus,
+            visited=world.visited,
+            children=children,
+            width=MAP_ROW_WIDTH,
+        )
     for line in lines:
         print(f"  {line}" if line else "")
+
+    if drew_art:
+        print()
+        print(f"  {CYAN}{t('world.map_legend')}{RESET}")
+        if any(children.get(name) for name in points):
+            print(f"  {CYAN}{t('world.map_children_hint')}{RESET}")
+        if hidden:
+            print(f"  {YELLOW}{t('world.map_hidden', n=len(hidden))}{RESET}")
+
+    if undrawn:
+        items = [f"{_clip(first, 18)} ↔ {_clip(second, 18)}" for first, second in undrawn]
+        _print_wrapped(t("world.map_extra_links"), items)
 
     cross = []
     for a in points:
@@ -617,6 +716,10 @@ def show_map_all(world: WorldState):
     roots.sort(key=lambda name: (0 if name == chain_root else 1, name.lower()))
 
     labels = {name: scale_display(parse_scale(world.scale_of(name))) for name in world.nodes}
+    for name in list(labels):
+        tag = (places.state_of(world, name) or {}).get("tag")
+        if tag:
+            labels[name] = f"{labels[name]} · {tag}" if labels[name] else str(tag)
     lines, hidden = tree_lines(
         world.nodes,
         roots,

@@ -76,6 +76,8 @@ from dndai.commands.world_cmds import (
     map_show,
     market_command,
     npc_command,
+    resources_command,
+    state_command,
     world_command,
 )
 
@@ -109,6 +111,8 @@ HANDLERS = [
     npc_command,
     # мир
     world_command,
+    state_command,
+    resources_command,
     map_show,
     map_connect,
     market_command,

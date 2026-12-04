@@ -711,9 +711,9 @@ _T: dict[str, dict[str, str]] = {
     },
     "world.goto_no_exits": {
         "ru": "🚫 <<{target}>> не в одном шаге отсюда; ходов нет. Задайте связи "
-              "(!связь) или точки (!место).",
+        "(!связь) или точки (!место).",
         "en": "🚫 <<{target}>> is not one step away; no exits. Set links "
-              "(!связь) or points (!место).",
+        "(!связь) or points (!место).",
     },
     "world.place_set": {
         "ru": "📍 «{a}» теперь внутри «{b}» — уровень: {scale}",
@@ -1382,14 +1382,250 @@ _T: dict[str, dict[str, str]] = {
         "en": "Unknown level: {value}. Available: {list}",
     },
     "world.map_zoom_none": {
-        "ru": "Уровень обзора не задан — задайте уровни точкам: !место <точка> "
-              "уровень <метка>",
-        "en": "No view level yet — set levels for spots: !место <point> "
-              "уровень <label>",
+        "ru": "Уровень обзора не задан — задайте уровни точкам: !место <точка> уровень <метка>",
+        "en": "No view level yet — set levels for spots: !место <point> уровень <label>",
     },
     "world.map_zoom_edge": {
         "ru": "Дальше уровней нет.",
         "en": "No more levels that way.",
+    },
+    "world.map_hidden": {
+        "ru": "скрыто: {n} — места исчезли с карты",
+        "en": "hidden: {n} — places gone from the map",
+    },
+    # ── состояния мест ──────────────────────────────────────────────────
+    "world.state_since": {
+        "ru": "день {day}",
+        "en": "day {day}",
+    },
+    "world.state_title": {
+        "ru": "СОСТОЯНИЕ · {name}",
+        "en": "STATE · {name}",
+    },
+    "world.state_clean": {
+        "ru": "место в порядке — ничего не случилось",
+        "en": "place is intact — nothing happened",
+    },
+    "world.state_list_title": {
+        "ru": "СОСТОЯНИЯ МЕСТ · {n}",
+        "en": "PLACE STATES · {n}",
+    },
+    "world.state_none": {
+        "ru": "все места в порядке",
+        "en": "all places are intact",
+    },
+    "world.state_hint": {
+        "ru": "!состояние <<место>> тег | причина | флаги — изменить",
+        "en": "!state <<place>> tag | reason | flags — change",
+    },
+    "world.state_bad": {
+        "ru": "не понял состояние «{value}»",
+        "en": "unknown state «{value}»",
+    },
+    "world.state_reset": {
+        "ru": "{name}: место снова в порядке",
+        "en": "{name}: place is intact again",
+    },
+    "world.state_set": {
+        "ru": "{name} — {state}",
+        "en": "{name} — {state}",
+    },
+    "world.state_passable_yes": {
+        "ru": "пройти можно",
+        "en": "passable",
+    },
+    "world.state_passable_no": {
+        "ru": "не пройти",
+        "en": "impassable",
+    },
+    "world.state_market_yes": {
+        "ru": "рынок есть",
+        "en": "market open",
+    },
+    "world.state_market_no": {
+        "ru": "рынка нет",
+        "en": "no market",
+    },
+    "world.state_prod": {
+        "ru": "добыча {percent}%",
+        "en": "output {percent}%",
+    },
+    "world.state_price": {
+        "ru": "цены {mult}",
+        "en": "prices {mult}",
+    },
+    "world.goto_state_blocked": {
+        "ru": "<<{target}>> — {state}: туда не пройти",
+        "en": "<<{target}>> — {state}: can't go there",
+    },
+    # ── ресурсы и месторождения ─────────────────────────────────────────
+    "world.res_title": {
+        "ru": "РЕСУРСЫ · {loc}",
+        "en": "RESOURCES · {loc}",
+    },
+    "world.res_none": {
+        "ru": "здесь ничего не производят",
+        "en": "nothing is produced here",
+    },
+    "world.res_hint": {
+        "ru": "!ресурсы тип <вид> — задать производство",
+        "en": "!resources type <kind> — set production",
+    },
+    "world.res_production": {
+        "ru": "{kind} ({type})",
+        "en": "{kind} ({type})",
+    },
+    "world.res_output": {
+        "ru": "добыча: {list}",
+        "en": "output: {list}",
+    },
+    "world.res_input": {
+        "ru": "нужно: {list}",
+        "en": "needs: {list}",
+    },
+    "world.res_in_ground": {
+        "ru": "в земле: {list}",
+        "en": "in the ground: {list}",
+    },
+    "world.res_dead": {
+        "ru": "нет",
+        "en": "gone",
+    },
+    "world.res_stock": {
+        "ru": "склад: {list}",
+        "en": "stock: {list}",
+    },
+    "world.res_lacking": {
+        "ru": "не хватает: {list}",
+        "en": "lacking: {list}",
+    },
+    "world.res_all_title": {
+        "ru": "ПРОИЗВОДСТВО В МИРЕ · {n}",
+        "en": "WORLD PRODUCTION · {n}",
+    },
+    "world.res_none_anywhere": {
+        "ru": "нигде нет производства — задай: !ресурсы тип <вид>",
+        "en": "no production anywhere — set: !resources type <kind>",
+    },
+    "world.res_dead_list": {
+        "ru": "кончилось: {list}",
+        "en": "depleted: {list}",
+    },
+    "world.res_gone": {
+        "ru": "в мире не осталось: {list}",
+        "en": "gone from the world: {list}",
+    },
+    "world.res_bad_type": {
+        "ru": "не знаю производства «{value}». Есть: {list}",
+        "en": "unknown production «{value}». Available: {list}",
+    },
+    "world.res_type_set": {
+        "ru": "{loc}: производство — {kind}",
+        "en": "{loc}: production — {kind}",
+    },
+    "world.marker_production_none": {
+        "ru": "{loc}: производство убрано",
+        "en": "{loc}: production removed",
+    },
+    "world.res_stock_changed": {
+        "ru": "📦 {loc}: {res} {delta}",
+        "en": "📦 {loc}: {res} {delta}",
+    },
+    "world.res_stock_empty": {
+        "ru": "{loc}: {res} закончилось",
+        "en": "{loc}: {res} ran out",
+    },
+    "world.res_fact_exhausted": {
+        "ru": "В <<{loc}>> исчерпано месторождение: {res}",
+        "en": "In <<{loc}>> the deposit is exhausted: {res}",
+    },
+    "world.res_note_exhausted": {
+        "ru": "{loc}: {res} кончилось навсегда",
+        "en": "{loc}: {res} is gone for good",
+    },
+    "world.res_fact_collapse": {
+        "ru": "В <<{loc}>> вымерло: {res}",
+        "en": "In <<{loc}>> {res} died out",
+    },
+    "world.res_note_collapse": {
+        "ru": "{loc}: {res} вымерло — больше не восстановится",
+        "en": "{loc}: {res} died out — it won't come back",
+    },
+    "world.res_fact_state": {
+        "ru": "<<{loc}>> истощено: добыча встала",
+        "en": "<<{loc}>> is depleted: production stopped",
+    },
+    "world.res_prod_none": {
+        "ru": "нет",
+        "en": "none",
+    },
+    "world.res_prod_field": {
+        "ru": "поле",
+        "en": "field",
+    },
+    "world.res_prod_herd": {
+        "ru": "пастбище",
+        "en": "pasture",
+    },
+    "world.res_prod_forest": {
+        "ru": "лес",
+        "en": "forest",
+    },
+    "world.res_prod_mine": {
+        "ru": "шахта",
+        "en": "mine",
+    },
+    "world.res_prod_quarry": {
+        "ru": "каменоломня",
+        "en": "quarry",
+    },
+    "world.res_prod_port": {
+        "ru": "порт",
+        "en": "port",
+    },
+    "world.res_prod_mill": {
+        "ru": "мельница",
+        "en": "mill",
+    },
+    "world.res_prod_forge": {
+        "ru": "кузница",
+        "en": "forge",
+    },
+    "world.res_prod_weaver": {
+        "ru": "ткацкая",
+        "en": "weaver",
+    },
+    "world.res_prod_winery": {
+        "ru": "винодельня",
+        "en": "winery",
+    },
+    "world.res_prod_tavern": {
+        "ru": "таверна",
+        "en": "tavern",
+    },
+    "world.res_prod_temple": {
+        "ru": "храм",
+        "en": "temple",
+    },
+    "world.res_prod_market": {
+        "ru": "рынок",
+        "en": "market",
+    },
+    "world.res_kind_raw": {
+        "ru": "сырьё",
+        "en": "raw",
+    },
+    "world.res_kind_workshop": {
+        "ru": "переработка",
+        "en": "workshop",
+    },
+    "world.res_kind_service": {
+        "ru": "услуги",
+        "en": "service",
+    },
+    "world.res_kind_trade": {
+        "ru": "торговля",
+        "en": "trade",
     },
     # ── game/stats.py ────────────────────────────────────────────────────
     "stats.title": {
@@ -1661,6 +1897,14 @@ _T: dict[str, dict[str, str]] = {
         "ru": "цены и профиль рынка (!рынок; тип/достаток/сброс)",
         "en": "market prices and profile (!market; type/wealth/reset)",
     },
+    "help.state": {
+        "ru": "что случилось с местами; правка: <<место>> тег | причина | флаги",
+        "en": "what happened to places; edit: <<place>> tag | reason | flags",
+    },
+    "help.resources": {
+        "ru": "производство, склады и месторождения (!ресурсы; всё; тип <вид>)",
+        "en": "production, stocks and deposits (!resources; all; type <kind>)",
+    },
     "market.title": {
         "ru": "🛒 РЫНОК: <<{loc}>>",
         "en": "🛒 MARKET: <<{loc}>>",
@@ -1732,6 +1976,14 @@ _T: dict[str, dict[str, str]] = {
     "market.reset_none": {
         "ru": "У рынка <<{loc}>> нет ручных настроек.",
         "en": "Market <<{loc}>> has no manual settings.",
+    },
+    "market.closed": {
+        "ru": "🏚 В <<{loc}>> сейчас не торгуют.",
+        "en": "🏚 Nothing is traded in <<{loc}>> right now.",
+    },
+    "market.closed_hint": {
+        "ru": "Рынок откроется, когда место восстановят (!состояние <<место>> цела).",
+        "en": "The market reopens when the place is restored (!state <<place>> intact).",
     },
     "market.note_profile": {
         "ru": "⚖ Рынок <<{loc}>>: {parts}",

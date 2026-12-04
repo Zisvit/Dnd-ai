@@ -69,13 +69,9 @@ def show_dm_help(full=False):
         return
 
     # ── Полная версия ──
-    print(
-        f"  {GREEN}/model [провайдер[:модель]|auto]{RESET} — {t('help.model_switch')}"
-    )
+    print(f"  {GREEN}/model [провайдер[:модель]|auto]{RESET} — {t('help.model_switch')}")
     print(f"  {GREEN}классы{RESET} — {t('help.classes')}")
-    print(
-        f"  {GREEN}детальнее / короче{RESET} — {t('help.detail_up')}/{t('help.detail_down')}"
-    )
+    print(f"  {GREEN}детальнее / короче{RESET} — {t('help.detail_up')}/{t('help.detail_down')}")
     print(f"  {GREEN}теперь меня зовут X{RESET} — {t('help.rename')}")
     print(f"  {GREEN}dm: <приказ>{RESET} — {t('help.dm_order')}")
     print()
@@ -130,7 +126,7 @@ def show_dm_help(full=False):
             f"!враг Имя HP КД{RESET}",
         ]
     )
-    print(f"    {t('help.fight_ex')}")
+    print(f"    {CYAN}{t('help.fight_ex')}{RESET}")
     _row([f"!каст Закл [Цель]{RESET} — {t('help.cast')}", f"!ячейки{RESET}"])
     _row(
         [
@@ -186,6 +182,12 @@ def show_dm_help(full=False):
         [
             f"!место <<A>> в <<B>>{RESET} — {t('help.place')}",
             f"!карта вверх|вниз|всё{RESET} — {t('help.map_zoom')}",
+        ]
+    )
+    _row(
+        [
+            f"!состояние{RESET} — {t('help.state')}",
+            f"!ресурсы{RESET} — {t('help.resources')}",
         ]
     )
     print()
@@ -272,15 +274,13 @@ def show_models():
                 continue
             parts = []
             for m in models[:4]:
-                mark = (
-                    f" {t('meta.blocked_mark')}" if is_blocked(provider_name, m) else ""
-                )
+                mark = f" {t('meta.blocked_mark')}" if is_blocked(provider_name, m) else ""
                 parts.append(m + mark)
             more = f" …+{len(models) - 4}" if len(models) > 4 else ""
             print(f"    {GREEN}{provider_name}{RESET}: {', '.join(parts)}{more}")
             shown_any = True
         if not shown_any:
-            print(f"    {t('meta.no_models_for_tier')}")
+            print(f"    {YELLOW}{t('meta.no_models_for_tier')}{RESET}")
 
     n_blocked = len(BLACKLIST)
     if n_blocked:

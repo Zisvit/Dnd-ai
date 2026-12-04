@@ -55,6 +55,8 @@ from dndai.game.character import CharacterState, sync_with_progression
 from dndai.game.commands import clear_history_and_exit, set_globals, show_dm_status
 from dndai.game.economy import apply_trade_markers, market_block
 from dndai.game.party import Party
+from dndai.game.places import apply_state_markers
+from dndai.game.resources import apply_production_markers, apply_stock_markers
 from dndai.game.rpg import (
     Enemies,
     Journal,
@@ -104,9 +106,7 @@ def setup_input_history():
 
 def show_logo():
     print(f"\n{ORANGE}╔════════════════════════════════════════════╗")
-    print(
-        f"{YELLOW}              {RED}DnD_AI{YELLOW}-{CYAN}by-{PURPLE}AxemaN{RESET}     "
-    )
+    print(f"{YELLOW}              {RED}DnD_AI{YELLOW}-{CYAN}by-{PURPLE}AxemaN{RESET}     ")
     print(f"{ORANGE}╚════════════════════════════════════════════╝{RESET}\n")
 
 
@@ -128,9 +128,7 @@ def show_startup_hint():
 
 
 def print_welcome(session_name, history, player_name, summary, journal=None):
-    print(
-        f"{GREEN}{emoji('📂')} {t('main.session_loaded', session=session_name)}{RESET}"
-    )
+    print(f"{GREEN}{emoji('📂')} {t('main.session_loaded', session=session_name)}{RESET}")
     # «Ранее в кампании»: для длинных сессий — выжимка вместо сырых сообщений
     if len(history) >= 20 and (summary or journal):
         print(f"{CYAN}{emoji('📖')} {t('main.recap_title')}{RESET}")
@@ -138,13 +136,11 @@ def print_welcome(session_name, history, player_name, summary, journal=None):
             for line in summary.strip().splitlines()[:4]:
                 line = line.strip()
                 if line:
-                    print(f"  {line[:200]}")
+                    print(f"  {CYAN}{line[:200]}{RESET}")
         if journal is not None:
             entries = getattr(journal, "entries", [])[-3:]
             for e in entries:
-                text = re.sub(
-                    r"\s+", " ", e.get("text", "") if isinstance(e, dict) else str(e)
-                )
+                text = re.sub(r"\s+", " ", e.get("text", "") if isinstance(e, dict) else str(e))
                 print(f"  {YELLOW}•{RESET} {text[:150]}")
         print()
     elif summary:
@@ -153,11 +149,7 @@ def print_welcome(session_name, history, player_name, summary, journal=None):
         )
     print(f"{YELLOW}{t('main.recent_events')}{RESET}")
     for m in history[-5:]:
-        role = (
-            f"{GREEN}{player_name}{RESET}"
-            if m["role"] == "user"
-            else f"{BLUE}DM{RESET}"
-        )
+        role = f"{GREEN}{player_name}{RESET}" if m["role"] == "user" else f"{BLUE}DM{RESET}"
         print(f"{role}: {highlight(m['content'])}")
     print()
     show_startup_hint()
@@ -283,9 +275,9 @@ def select_or_create_character():
     name = safe_input(f"{GREEN}{t('main.char_name_input')}{RESET} ").strip()
     if not name or name.lower() in ("готов", "skip", "нет", "ready"):
         name = "player"
-    char_class = safe_input(
-        f"{GREEN}{t('main.char_class_input')}{RESET} "
-    ).strip() or t("main.char_default_class")
+    char_class = safe_input(f"{GREEN}{t('main.char_class_input')}{RESET} ").strip() or t(
+        "main.char_default_class"
+    )
     races_hint = "/".join(sorted(RACES)[:3]) + "..."
     race = (
         safe_input(f"{GREEN}{t('main.char_race_input', examples=races_hint)}{RESET} ")
@@ -295,15 +287,11 @@ def select_or_create_character():
     if not any(race == r or race in r for r in RACES):
         race = t("main.char_default_race").lower()
     try:
-        hp = int(
-            safe_input(f"{GREEN}{t('main.char_hp_input')}{RESET} ").strip() or "24"
-        )
+        hp = int(safe_input(f"{GREEN}{t('main.char_hp_input')}{RESET} ").strip() or "24")
     except ValueError:
         hp = 24
     try:
-        ac = int(
-            safe_input(f"{GREEN}{t('main.char_ac_input')}{RESET} ").strip() or "15"
-        )
+        ac = int(safe_input(f"{GREEN}{t('main.char_ac_input')}{RESET} ").strip() or "15")
     except ValueError:
         ac = 15
     # Характеристики генерируются по правилам D&D: 4d6, худший кубик вон.
@@ -311,9 +299,7 @@ def select_or_create_character():
     stats, bonuses = apply_race_bonuses(stats, race)
     bonus_str = ", ".join(f"{k}+{v}" for k, v in bonuses.items()) if bonuses else ""
     if bonus_str:
-        print(
-            f"  {CYAN}{t('main.char_race_bonus', race=race.title(), bonuses=bonus_str)}{RESET}"
-        )
+        print(f"  {CYAN}{t('main.char_race_bonus', race=race.title(), bonuses=bonus_str)}{RESET}")
     stats_str = ", ".join(f"{k}:{v}" for k, v in stats.items())
     print(f"  {CYAN}{t('main.char_stats_rolled', stats=stats_str)}{RESET}")
     con_mod = (stats["CON"] - 10) // 2
@@ -395,9 +381,7 @@ def _parse_args(argv=None):
         default="default",
         help="имя сессии (по умолчанию: default)",
     )
-    parser.add_argument(
-        "-V", "--version", action="version", version=f"dndd {__version__}"
-    )
+    parser.add_argument("-V", "--version", action="version", version=f"dndd {__version__}")
     parser.add_argument(
         "--copy-prompts",
         action="store_true",
@@ -458,10 +442,10 @@ def _list_sessions():
             continue
         rows.append((st.st_mtime, f, st.st_size))
     if not rows:
-        print(t("main.list_empty"))
+        print(f"{YELLOW}{t('main.list_empty')}{RESET}")
         return 0
     rows.sort(key=lambda item: (item[0], item[1].name), reverse=True)
-    print(t("main.list_title", n=len(rows)))
+    print(f"{CYAN}{t('main.list_title', n=len(rows))}{RESET}")
     for mtime, f, size in rows[:50]:
         try:
             data = json.loads(f.read_text(encoding="utf-8"))
@@ -478,7 +462,7 @@ def _list_sessions():
             )
         )
     if len(rows) > 50:
-        print(t("main.list_more", n=len(rows) - 50))
+        print(f"{YELLOW}{t('main.list_more', n=len(rows) - 50)}{RESET}")
     return 0
 
 
@@ -510,8 +494,7 @@ def main(argv=None):
 
     if not SYSTEM_PROMPT_TEMPLATE:
         print(
-            f"{YELLOW}⚠️  Промпт мастера не найден — проверьте каталог: "
-            f"{get_prompts_dir()}{RESET}"
+            f"{YELLOW}⚠️  Промпт мастера не найден — проверьте каталог: {get_prompts_dir()}{RESET}"
         )
 
     integrity_problems = verify_prompts()
@@ -523,10 +506,7 @@ def main(argv=None):
 
     if not _valid_session_name(args.session):
         print(f"{RED}Недопустимое имя сессии: {args.session!r}{RESET}")
-        print(
-            f"{YELLOW}Разрешены буквы, цифры, пробел, дефис и точка "
-            f"(до 64 символов).{RESET}"
-        )
+        print(f"{YELLOW}Разрешены буквы, цифры, пробел, дефис и точка (до 64 символов).{RESET}")
         return 2
 
     try:
@@ -545,9 +525,7 @@ def _game(session_name):
     init_models()
 
     # memory из файла — legacy: памятка пересобирается перед каждым ходом
-    history, _memory, summary, state_raw, world_raw, rpg_raw = load_game_session(
-        session_name
-    )
+    history, _memory, summary, state_raw, world_raw, rpg_raw = load_game_session(session_name)
     party = Party(state_raw)
     # Если партия пуста — запускаем выбор/создание персонажа.
     # Флаг created_new: стартовый набор класса (kit_spells) выдаётся
@@ -573,9 +551,7 @@ def _game(session_name):
     if created_new_character:
         for kit_spell in getattr(character, "kit_spells", []):
             name_, desc_, effect_, dc_, dmg_ = (list(kit_spell) + ["", "", 0, ""])[:5]
-            spells.add(
-                name_, desc=desc_ or desc_, effect=effect_, save_dc=dc_, dmg=dmg_
-            )
+            spells.add(name_, desc=desc_ or desc_, effect=effect_, save_dc=dc_, dmg=dmg_)
     character = party.active_character
     # Уровень персонажа не должен отставать от прогрессии (лечит старые
     # сохранения: начисляет пропущенные HP за уровни)
@@ -584,9 +560,7 @@ def _game(session_name):
     if not character.name:
         character.name = player_name
     commands.PLAYER_NAME = character.name
-    set_globals(
-        commands.forced_model, commands.forced_detail_level, commands.PLAYER_NAME
-    )
+    set_globals(commands.forced_model, commands.forced_detail_level, commands.PLAYER_NAME)
 
     # Память для DM пересобирается перед каждым ходом: золото/инвентарь/
     # локация/цены не устаревают. Ограничение размера — по блокам [СЕКЦИЯ].
@@ -695,11 +669,7 @@ def _game(session_name):
                 if history and history[-1]["role"] == "assistant":
                     history.pop()  # убираем неудачный ответ
                 last_user = next(
-                    (
-                        m["content"]
-                        for m in reversed(history)
-                        if m.get("role") == "user"
-                    ),
+                    (m["content"] for m in reversed(history) if m.get("role") == "user"),
                     None,
                 )
                 if not last_user:
@@ -835,9 +805,7 @@ def _game(session_name):
             # Сообщение о сжатии печатает compress_if_needed.
             COMPRESS_THRESHOLD = 30
             if len(history) > COMPRESS_THRESHOLD:
-                history, summary = compress_if_needed(
-                    history, session_name, character, summary
-                )
+                history, summary = compress_if_needed(history, session_name, character, summary)
 
             print(f"{dm_prefix(get_current_model())} ", end="", flush=True)
 
@@ -883,9 +851,7 @@ def _game(session_name):
                 print(f"{CYAN}{t('main.facts_recorded', n=new_facts)}{RESET}")
 
             # ── Награды от мастера: [[ЗОЛОТО: +25]] / [[ЗОЛОТО: -10]] ──
-            gold_marks = re.findall(
-                r"\[\[ЗОЛОТО:\s*([+-]?\d+)\]\]", text, re.IGNORECASE
-            )
+            gold_marks = re.findall(r"\[\[ЗОЛОТО:\s*([+-]?\d+)\]\]", text, re.IGNORECASE)
             for gm in gold_marks:
                 try:
                     delta = int(gm)
@@ -953,23 +919,27 @@ def _game(session_name):
                 for note in trade_notes:
                     print(f"{CYAN}{note}{RESET}")
 
+            # ── Мир от мастера: состояние, производство, склад ──
+            world_notes = (
+                apply_state_markers(text, world, day=timew.day)
+                + apply_production_markers(text, world)
+                + apply_stock_markers(text, world)
+            )
+            if world_notes and not quiet_mode["on"]:
+                for note in world_notes:
+                    print(f"{YELLOW}{note}{RESET}")
+
             expired = status.tick()
             if expired and not quiet_mode["on"]:
-                print(
-                    f"{YELLOW}{t('main.effect_expired', names=', '.join(expired))}{RESET}"
-                )
+                print(f"{YELLOW}{t('main.effect_expired', names=', '.join(expired))}{RESET}")
 
             # ── Смертельные ранения: бросок смерти в конце хода при 0 HP ──
             if character.hp <= 0 and not character.death_saves["stabilized"]:
                 outcome, roll = character.death_save_roll()
                 if outcome == "rise":
-                    print(
-                        f"{GREEN}{emoji('🌟')} {t('combat.death_nat20', roll=roll)}{RESET}"
-                    )
+                    print(f"{GREEN}{emoji('🌟')} {t('combat.death_nat20', roll=roll)}{RESET}")
                 elif outcome == "stabilize":
-                    print(
-                        f"{GREEN}{emoji('✚')} {t('combat.death_stabilized', roll=roll)}{RESET}"
-                    )
+                    print(f"{GREEN}{emoji('✚')} {t('combat.death_stabilized', roll=roll)}{RESET}")
                 elif outcome == "dead":
                     print(f"{RED}{emoji('💀')} {t('main.you_died')}{RESET}")
                     persist()

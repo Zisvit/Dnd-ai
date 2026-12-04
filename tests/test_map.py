@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from dndai.commands import dispatch
 from dndai.commands.world_cmds import map_show, world_command
 from dndai.core.i18n import t
+from dndai.game.map_art import art_lines
 from dndai.game.world import (
     SCALE_LADDER,
     WorldState,
@@ -258,7 +259,7 @@ def test_level_view_render(capsys):
     assert "Туманск" in out and "Устье" in out
     assert "Млечный Путь ▸ Система Тумана ▸ Терра ▸ Весталия ▸ Туманск" in out
     assert "▸" in out and t("world.map_here") in out
-    assert "↔" in out  # связь между точками уровня
+    assert "▄" in out and "▁" in out  # дома и земля силуэта города
     assert t("world.map_down", n=1) in out
     assert "Весталия" in out and t("world.scale_country") in out
     assert t("world.map_hint") in out
@@ -269,9 +270,8 @@ def test_level_view_is_drawn_with_boxes_and_legend(capsys):
     w.map_view = "город"
     show_map(w)
     out = ANSI.sub("", capsys.readouterr().out)
-    assert "╭" in out and "╰" in out
+    assert "▄" in out and "▁" in out  # силуэт города
     assert "◈ Туманск" in out  # ветка игрока на уровне города
-    assert "↔" in out  # связь нарисована линией
     assert t("world.map_legend") in out
     assert t("world.map_stats", points=2, links=1) in out
     assert t("world.map_children_hint") in out
@@ -282,7 +282,46 @@ def test_level_view_marks_current_location(capsys):
     show_map(w)  # уровень строения
     out = ANSI.sub("", capsys.readouterr().out)
     assert "► Таверна" in out
-    assert "╭" in out and "╰" in out
+    assert "╔" in out and "╝" in out  # внешняя стена плана
+
+
+def test_each_scale_has_its_own_picture():
+    points = ["А", "Б", "В"]
+    edges = [("А", "Б")]
+    pictures = {
+        "строение": "╔",
+        "квартал": "┏",
+        "город": "▄",
+        "страна": "┊",
+        "планета": "╱",
+        "система": "☼",
+        "галактика": "✦",
+    }
+    for scale, glyph in pictures.items():
+        lines, undrawn = art_lines(scale, points, edges, current="А")
+        assert lines, scale
+        assert glyph in "".join(lines), scale
+        assert undrawn == [], scale
+    assert art_lines("скопление", points, edges) == ([], [])
+
+
+def test_every_level_view_fits_80_columns(capsys):
+    w = design_world()
+    for scale in SCALE_LADDER:
+        w.map_view = scale
+        show_map(w)
+        for line in capsys.readouterr().out.splitlines():
+            assert len(ANSI.sub("", line)) <= 80, (scale, line)
+
+
+def test_unknown_level_falls_back_to_boxes(capsys):
+    w = design_world()
+    w.nodes["Туманск"]["scale"] = "скопление"
+    w.map_view = "скопление"
+    show_map(w)
+    out = ANSI.sub("", capsys.readouterr().out)
+    assert "╭" in out and "╰" in out  # старый рендер, если образа нет
+    assert "Туманск" in out
 
 
 def test_full_map_is_tree_with_unvisited_siblings(capsys):
@@ -363,9 +402,7 @@ def test_lines_fit_80_columns(capsys):
                 "Огромная страна": {"scale": "страна"},
             },
             "connections": {
-                "Очень длинное имя локации игрока": [
-                    "Ещё один очень длинный сосед города"
-                ]
+                "Очень длинное имя локации игрока": ["Ещё один очень длинный сосед города"]
             },
         }
     )

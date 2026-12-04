@@ -232,8 +232,16 @@ def _pack_items(label, items, width):
     return out
 
 
-def graph_lines(points, edges, current=None, focus=None, visited=None,
-                children=None, width=MAP_WIDTH, legend=True):
+def graph_lines(
+    points,
+    edges,
+    current=None,
+    focus=None,
+    visited=None,
+    children=None,
+    width=MAP_WIDTH,
+    legend=True,
+):
     """Рисует граф уровня: рамки, связи, маркеры.
 
     points   — имена локаций уровня (порядок сохраняется);
@@ -334,15 +342,25 @@ def graph_lines(points, edges, current=None, focus=None, visited=None,
 
     if legend:
         lines.append("")
-        marks = [t("world.map_legend")]
+        marks = [f"{CYAN}{t('world.map_legend')}{RESET}"]
         if any(children.get(p) for p in points):
-            marks.append(t("world.map_children_hint"))
+            marks.append(f"{CYAN}{t('world.map_children_hint')}{RESET}")
         lines.extend(_pack_items("", marks, width))
     return lines
 
 
-def tree_lines(nodes, roots, children_map, labels, current, visited,
-               here_text, width=MAP_WIDTH, max_nodes=80, max_depth=18):
+def tree_lines(
+    nodes,
+    roots,
+    children_map,
+    labels,
+    current,
+    visited,
+    here_text,
+    width=MAP_WIDTH,
+    max_nodes=80,
+    max_depth=18,
+):
     """Дерево мира с рамками-ветками: корень сверху, текущая точка снизу.
 
     Возвращает (строки, сколько_точек_скрыто). Строки уже с ANSI-цветами.

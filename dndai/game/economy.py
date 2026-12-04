@@ -19,6 +19,7 @@
 import re
 
 from dndai.core.i18n import t
+from dndai.game import places, resources
 
 # ── Константы ─────────────────────────────────────────────────────────────
 PERMILLE = 1000
@@ -390,7 +391,8 @@ def _pick(best, candidate):
 
 
 def _factors(world, category):
-    profile, _sources = profile_for(world, getattr(world, "location", ""))
+    loc = getattr(world, "location", "")
+    profile, _sources = profile_for(world, loc)
     factors = [
         SIZE_PERMILLE.get(profile.get("size"), PERMILLE),
         WEALTH_PERMILLE.get(profile.get("wealth"), PERMILLE),
@@ -401,7 +403,16 @@ def _factors(world, category):
             factors.append(factor)
     cond, _matched = conditions_factor(world)
     factors.append(cond)
+    # Локальные сигналы: что случилось с местом и чего на складе нет.
+    factors.append(places.price_factor(world, loc))
+    factors.append(resources.scarcity_factor(world, loc, category))
     return factors
+
+
+def market_open(world, loc=None):
+    """Есть ли здесь рынок: руины и осада торговать не дают."""
+
+    return places.has_market(world, loc or getattr(world, "location", ""))
 
 
 def _override(world, loc, key):

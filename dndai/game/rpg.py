@@ -18,8 +18,9 @@ HEAL_WORDS = ("леч", "исцел", "хил", "heal", "cure", "restore", "ме
 
 def is_heal_spell(spell):
     """Определяет лечащее заклинание по имени/описанию/эффекту."""
-    blob = " ".join((spell.get("name") or "", spell.get("desc") or "",
-                     spell.get("effect") or "")).lower()
+    blob = " ".join(
+        (spell.get("name") or "", spell.get("desc") or "", spell.get("effect") or "")
+    ).lower()
     return any(w in blob for w in HEAL_WORDS)
 
 
@@ -32,6 +33,7 @@ def heal_dice(spell):
 
 
 # ── Атака врагов: параметры растут с их силой (max HP) ───────────────────
+
 
 def mob_attack_stats(foe):
     """(бонус атаки, кость урона) врага — производные от его max_hp.
@@ -53,14 +55,27 @@ def mob_attack_stats(foe):
 
 # ─────────────────────────── Заклинания / способности ───────────────────────────
 
+
 class SpellBook:
     """Книга заклинаний и способностей игрока + ячейки заклинаний."""
 
     # Классы, умеющие колдовать (паладин — хоумрул-полукаст)
-    CASTER_CLASSES = {"маг", "чародей", "варлок", "друид", "жрец", "бард",
-                      "паладин",
-                      "wizard", "sorcerer", "warlock", "druid", "cleric",
-                      "bard", "paladin"}
+    CASTER_CLASSES = {
+        "маг",
+        "чародей",
+        "варлок",
+        "друид",
+        "жрец",
+        "бард",
+        "паладин",
+        "wizard",
+        "sorcerer",
+        "warlock",
+        "druid",
+        "cleric",
+        "bard",
+        "paladin",
+    }
 
     def __init__(self, data=None):
         d = data or []
@@ -110,10 +125,15 @@ class SpellBook:
             if s["name"].lower() == name.lower():
                 s.update({"desc": desc, "effect": effect, "save_dc": save_dc, "dmg": dmg})
                 return True
-        self.spells.append({
-            "name": name, "desc": desc, "effect": effect,
-            "save_dc": save_dc, "dmg": dmg,
-        })
+        self.spells.append(
+            {
+                "name": name,
+                "desc": desc,
+                "effect": effect,
+                "save_dc": save_dc,
+                "dmg": dmg,
+            }
+        )
         return True
 
     def remove(self, name):
@@ -138,13 +158,13 @@ class SpellBook:
         for s in self.spells:
             extra = []
             if s.get("dmg"):
-                extra.append(t('rpg.spell_dmg', dmg=s['dmg']))
+                extra.append(t("rpg.spell_dmg", dmg=s["dmg"]))
             if s.get("save_dc"):
-                extra.append(t('rpg.spell_dc', dc=s['save_dc']))
+                extra.append(t("rpg.spell_dc", dc=s["save_dc"]))
             ex = f" ({', '.join(extra)})" if extra else ""
             print(f"  {GREEN}{s['name']}{RESET}{ex}")
             if s.get("effect") or s.get("desc"):
-                print(f"    {s.get('effect') or s.get('desc')}")
+                print(f"    {BLUE}{s.get('effect') or s.get('desc')}{RESET}")
 
     def prompt_block(self):
         if not self.spells and not self.slots_max:
@@ -166,12 +186,33 @@ class SpellBook:
 
 # ─────────────────────────── Уровни и опыт ───────────────────────────
 
+
 class Progression:
     """Уровень, XP, очки характеристик."""
 
-    XP_TABLE = [0, 0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000,
-                64000, 85000, 100000, 120000, 140000, 165000, 195000,
-                225000, 265000, 305000, 355000]
+    XP_TABLE = [
+        0,
+        0,
+        300,
+        900,
+        2700,
+        6500,
+        14000,
+        23000,
+        34000,
+        48000,
+        64000,
+        85000,
+        100000,
+        120000,
+        140000,
+        165000,
+        195000,
+        225000,
+        265000,
+        305000,
+        355000,
+    ]
 
     def __init__(self, data=None):
         d = data or {}
@@ -197,7 +238,7 @@ class Progression:
             return []
         self.xp += amount
         leveled = []
-        while (self.xp_for_next is not None and self.xp >= self.xp_for_next):
+        while self.xp_for_next is not None and self.xp >= self.xp_for_next:
             self.level += 1
             self.xp_bonus += 1
             leveled.append(self.level)
@@ -206,23 +247,28 @@ class Progression:
     def show(self):
         nxt = self.xp_for_next
         if nxt is None:
-            prog = t('rpg.progression_max')
+            prog = t("rpg.progression_max")
         else:
             cur = self.xp_for_current
             span = nxt - cur
             have = self.xp - cur
             prog = f"{have}/{span} {t('rpg.progression_to_next')}"
-        print(f"  {GREEN}{t('rpg.progression_title')}{RESET} {self.level}  "
-              f"{GREEN}XP:{RESET} {self.xp} ({prog})"
-              f"  {GREEN}{t('rpg.progression_points')}{RESET} {self.xp_bonus}")
+        print(
+            f"  {GREEN}{t('rpg.progression_title')}{RESET} {self.level}  "
+            f"{GREEN}XP:{RESET} {self.xp} ({prog})"
+            f"  {GREEN}{t('rpg.progression_points')}{RESET} {self.xp_bonus}"
+        )
 
     def prompt_block(self):
-        return (f"[ПРОГРЕСС ИГРОКА]\nУровень {self.level}, XP {self.xp}"
-                f"{' (есть очки для улучшения характеристик)' if self.xp_bonus else ''}"
-                f"\n[/ПРОГРЕСС]")
+        return (
+            f"[ПРОГРЕСС ИГРОКА]\nУровень {self.level}, XP {self.xp}"
+            f"{' (есть очки для улучшения характеристик)' if self.xp_bonus else ''}"
+            f"\n[/ПРОГРЕСС]"
+        )
 
 
 # ─────────────────────────── Статус-эффекты ───────────────────────────
+
 
 class StatusEffects:
     """Временные эффекты с таймером в ходах."""
@@ -247,11 +293,13 @@ class StatusEffects:
             if isinstance(e, str):
                 self.effects.append({"name": e, "rounds": 1, "magnitude": 0})
             elif isinstance(e, dict) and e.get("name"):
-                self.effects.append({
-                    "name": e["name"],
-                    "rounds": int(e.get("rounds", 1)),
-                    "magnitude": e.get("magnitude", 0),
-                })
+                self.effects.append(
+                    {
+                        "name": e["name"],
+                        "rounds": int(e.get("rounds", 1)),
+                        "magnitude": e.get("magnitude", 0),
+                    }
+                )
 
     def to_dict(self):
         return self.effects
@@ -316,10 +364,10 @@ class StatusEffects:
         print(f"  {GREEN}{t('rpg.effects_title')}{RESET}")
         for e in self.effects:
             desc = self.KNOWN.get(e["name"], "")
-            txt = f"{e['name']} (ходов: {e['rounds']})"
+            line = f"    {YELLOW}• {e['name']}{RESET} ({CYAN}ходов: {e['rounds']}{RESET})"
             if desc:
-                txt += f" — {desc}"
-            print(f"    • {txt}")
+                line += f" — {desc}"
+            print(line)
 
     def prompt_block(self):
         if not self.effects:
@@ -327,13 +375,13 @@ class StatusEffects:
         lines = ["[АКТИВНЫЕ ЭФФЕКТЫ ИГРОКА]"]
         for e in self.effects:
             desc = self.KNOWN.get(e["name"], "")
-            lines.append(f"- {e['name']} (ходов: {e['rounds']})"
-                         + (f": {desc}" if desc else ""))
+            lines.append(f"- {e['name']} (ходов: {e['rounds']})" + (f": {desc}" if desc else ""))
         lines.append("[/ЭФФЕКТЫ]")
         return "\n".join(lines)
 
 
 # ─────────────────────────── Враги в бою ───────────────────────────
+
 
 class Enemies:
     """Трекинг врагов в активном бою: HP, КД, полученный урон.
@@ -351,13 +399,15 @@ class Enemies:
                     init = int(e.get("init", random.randint(1, 20) + 2))
                 except (TypeError, ValueError):
                     init = random.randint(1, 20) + 2
-                self.enemies.append({
-                    "name": e["name"],
-                    "hp": hp,
-                    "max_hp": max(hp, int(e.get("max_hp", hp))),
-                    "ac": max(0, min(40, int(e.get("ac", 10)))),
-                    "init": max(1, min(30, init)),
-                })
+                self.enemies.append(
+                    {
+                        "name": e["name"],
+                        "hp": hp,
+                        "max_hp": max(hp, int(e.get("max_hp", hp))),
+                        "ac": max(0, min(40, int(e.get("ac", 10)))),
+                        "init": max(1, min(30, init)),
+                    }
+                )
 
     def to_dict(self):
         return [dict(e) for e in self.enemies]
@@ -386,10 +436,13 @@ class Enemies:
             return None
         hp = max(1, int(hp))
         roll = random.randint(1, 20) + 2  # инициатива d20
-        e = {"name": name, "hp": hp, "max_hp": hp,
-             "ac": max(0, min(40, int(ac))),
-             "init": max(1, min(30, roll)) if init is None
-                     else max(1, min(30, int(init)))}
+        e = {
+            "name": name,
+            "hp": hp,
+            "max_hp": hp,
+            "ac": max(0, min(40, int(ac))),
+            "init": max(1, min(30, roll)) if init is None else max(1, min(30, int(init))),
+        }
         self.enemies.append(e)
         return e
 
@@ -424,8 +477,15 @@ class Enemies:
             bar_len = 10
             filled = round(bar_len * e["hp"] / e["max_hp"])
             bar = "█" * filled + "░" * (bar_len - filled)
-            print(f"    • {e['name']} — HP {e['hp']}/{e['max_hp']} {bar}  "
-                  f"КД {e['ac']}  {t('combat.initiative')} {e['init']}")
+            ratio = e["hp"] / e["max_hp"] if e["max_hp"] else 0
+            hp_col = GREEN if ratio > 0.5 else (YELLOW if ratio > 0.25 else RED)
+            print(
+                f"    {RED}• {e['name']}{RESET} — HP "
+                f"{hp_col}{e['hp']}/{e['max_hp']}{RESET} "
+                f"{hp_col}{bar}{RESET}  "
+                f"{YELLOW}КД {e['ac']}{RESET}  "
+                f"{CYAN}{t('combat.initiative')} {e['init']}{RESET}"
+            )
 
     def prompt_block(self):
         if not self.enemies:
@@ -438,6 +498,7 @@ class Enemies:
 
 
 # ─────────────────────────── Репутация фракций ───────────────────────────
+
 
 class Reputation:
     """Отношение фракций к партии: от -100 (враги) до +100 (свои).
@@ -494,6 +555,7 @@ class Reputation:
 
 # ─────────────────────────── Квесты ───────────────────────────
 
+
 class Quests:
     def __init__(self, data=None):
         d = data or {"active": [], "done": []}
@@ -540,13 +602,13 @@ class Quests:
             print(f"  {GREEN}{t('rpg.quests_active')}{RESET}")
             for q in self.active:
                 extra = f" — {q['desc']}" if q.get("desc") else ""
-                print(f"    • [{q['id']}] {q['title']}{extra}")
+                print(f"    {YELLOW}• [{q['id']}]{RESET} {GREEN}{q['title']}{RESET}{extra}")
         else:
             print(f"  {YELLOW}{t('rpg.quests_active_empty')}{RESET}")
         if self.done:
             print(f"  {BLUE}{t('rpg.quests_done')}{RESET}")
             for q in self.done:
-                print(f"    ✓ {q['title']}")
+                print(f"    {GREEN}✓{RESET} {BLUE}{q['title']}{RESET}")
 
     def prompt_block(self):
         if not self.active:
@@ -559,6 +621,7 @@ class Quests:
 
 
 # ─────────────────────────── NPC ───────────────────────────
+
 
 class NPCs:
     def __init__(self, data=None):
@@ -603,7 +666,7 @@ class NPCs:
             if info.get("note"):
                 parts.append(info["note"])
             extra = f" ({', '.join(parts)})" if parts else ""
-            print(f"  {GREEN}{{{name}}}{RESET}{extra}")
+            print(f"  {GREEN}{{{name}}}{RESET}{BLUE}{extra}{RESET}")
 
     def prompt_block(self):
         if not self.npcs:
@@ -621,6 +684,7 @@ class NPCs:
 
 # ─────────────────────────── Время и погода ───────────────────────────
 
+
 class TimeWeather:
     WEATHERS = ["ясно", "пасмурно", "дождь", "туман", "снег", "гроза", "жара", "ураган"]
 
@@ -636,20 +700,20 @@ class TimeWeather:
     def _part(self):
         h = self.hour % 24
         if 5 <= h < 7:
-            return t('rpg.time_part_dawn')
+            return t("rpg.time_part_dawn")
         if 7 <= h < 11:
-            return t('rpg.time_part_morning')
+            return t("rpg.time_part_morning")
         if 11 <= h < 13:
-            return t('rpg.time_part_noon')
+            return t("rpg.time_part_noon")
         if 13 <= h < 17:
-            return t('rpg.time_part_afternoon')
+            return t("rpg.time_part_afternoon")
         if 17 <= h < 19:
-            return t('rpg.time_part_evening')
+            return t("rpg.time_part_evening")
         if 19 <= h < 21:
-            return t('rpg.time_part_sunset')
+            return t("rpg.time_part_sunset")
         if 21 <= h < 24:
-            return t('rpg.time_part_night')
-        return t('rpg.time_part_late_night')
+            return t("rpg.time_part_night")
+        return t("rpg.time_part_late_night")
 
     def advance(self, hours=1):
         self.hour += hours
@@ -665,16 +729,21 @@ class TimeWeather:
         return False
 
     def show(self):
-        print(f"  {GREEN}{t('rpg.time_title')}{RESET} {t('rpg.day')} {self.day}, "
-              f"{self._part()} ({self.hour:02d}:00), {t('rpg.weather')}: {self.weather}")
+        print(
+            f"  {GREEN}{t('rpg.time_title')}{RESET} {t('rpg.day')} {self.day}, "
+            f"{self._part()} ({self.hour:02d}:00), {t('rpg.weather')}: {self.weather}"
+        )
 
     def prompt_block(self):
-        return (f"[ВРЕМЯ И ПОГОДА]\nТекущее: День {self.day}, {self._part()} "
-                f"({self.hour:02d}:00), погода: {self.weather}\n"
-                f"Учитывай время суток и погоду в описаниях.[/ВРЕМЯ]")
+        return (
+            f"[ВРЕМЯ И ПОГОДА]\nТекущее: День {self.day}, {self._part()} "
+            f"({self.hour:02d}:00), погода: {self.weather}\n"
+            f"Учитывай время суток и погоду в описаниях.[/ВРЕМЯ]"
+        )
 
 
 # ─────────────────────────── Журнал событий ───────────────────────────
+
 
 class Journal:
     def __init__(self, data=None):
@@ -699,7 +768,7 @@ class Journal:
             print(f"  {YELLOW}{t('rpg.journal_empty')}{RESET}")
             return
         for e in self.entries[-n:]:
-            tag = f"Д{e['day']}" + (f" {e['part']}" if e.get('part') else "")
+            tag = f"Д{e['day']}" + (f" {e['part']}" if e.get("part") else "")
             print(f"  {BLUE}[{tag}]{RESET} {e['text']}")
 
     def prompt_block(self):
@@ -707,12 +776,13 @@ class Journal:
             return ""
         lines = ["[НЕДАВНИЕ СОБЫТИЯ ИЗ ДНЕВНИКА]"]
         for e in self.entries[-8:]:
-            lines.append(f"- Д{e['day']} {e.get('part','')}: {e['text']}")
+            lines.append(f"- Д{e['day']} {e.get('part', '')}: {e['text']}")
         lines.append("[/ДНЕВНИК]")
         return "\n".join(lines)
 
 
 # ─────────────────────────── Макросы ───────────────────────────
+
 
 class Macros:
     def __init__(self, data=None):
@@ -755,11 +825,28 @@ class Macros:
 
 # ─────────────────────────── Тон и жанр ───────────────────────────
 
+
 class Style:
-    TONES = ["мрачный", "весёлый", "серьёзный", "ироничный", "жестокий",
-             "романтичный", "философский", "напряжённый"]
-    GENRES = ["нуар", "киберпанк", "фэнтези", "хоррор", "вестерн",
-              "постапокалипсис", "детектив", "слэшер"]
+    TONES = [
+        "мрачный",
+        "весёлый",
+        "серьёзный",
+        "ироничный",
+        "жестокий",
+        "романтичный",
+        "философский",
+        "напряжённый",
+    ]
+    GENRES = [
+        "нуар",
+        "киберпанк",
+        "фэнтези",
+        "хоррор",
+        "вестерн",
+        "постапокалипсис",
+        "детектив",
+        "слэшер",
+    ]
 
     def __init__(self, data=None):
         d = data or {}
@@ -768,8 +855,7 @@ class Style:
         self.language_style = d.get("language_style", "")
 
     def to_dict(self):
-        return {"tone": self.tone, "genre": self.genre,
-                "language_style": self.language_style}
+        return {"tone": self.tone, "genre": self.genre, "language_style": self.language_style}
 
     def set_tone(self, t):
         t = t.strip().lower()
@@ -796,19 +882,20 @@ class Style:
 
 # ─────────────────────────── Быстрые парсеры команд ───────────────────────────
 
+
 def parse_spell_command(text):
-    m = re.match(r'(?i)!?\s*закл(?:инание)?\s+(.+)', text)
+    m = re.match(r"(?i)!?\s*закл(?:инание)?\s+(.+)", text)
     if not m:
         return None
     body = m.group(1).strip()
     name = body
     desc, dmg, dc = "", "", 0
-    parts = [p.strip() for p in re.split(r'\|', body) if p.strip()]
+    parts = [p.strip() for p in re.split(r"\|", body) if p.strip()]
     if parts:
         head = parts[0]
         # разделяем "Имя: Описание" в первой части
-        if ':' in head:
-            name, _, head_desc = head.partition(':')
+        if ":" in head:
+            name, _, head_desc = head.partition(":")
             name = name.strip()
             head_desc = head_desc.strip()
             if not desc and head_desc:
@@ -816,12 +903,12 @@ def parse_spell_command(text):
         else:
             name = head
         for p in parts[1:]:
-            if re.match(r'(?i)урон|dmg|damage', p):
-                mm = re.search(r'(\d*d\d+(?:\+\d+)?)', p)
+            if re.match(r"(?i)урон|dmg|damage", p):
+                mm = re.search(r"(\d*d\d+(?:\+\d+)?)", p)
                 if mm:
                     dmg = mm.group(1)
-            elif re.match(r'(?i)сл|dc|save', p):
-                mm = re.search(r'(\d+)', p)
+            elif re.match(r"(?i)сл|dc|save", p):
+                mm = re.search(r"(\d+)", p)
                 if mm:
                     dc = int(mm.group(1))
             else:
@@ -831,31 +918,39 @@ def parse_spell_command(text):
 
 # Точные слова-глаголы подкоманд квеста (не префиксы!):
 # «!квест Закрытие гейта: ...» не должен превращаться в завершение.
-QUEST_DONE_VERBS = {"готов", "готово", "выполнено", "выполнить", "закрыть",
-                    "done", "complete", "completed"}
+QUEST_DONE_VERBS = {
+    "готов",
+    "готово",
+    "выполнено",
+    "выполнить",
+    "закрыть",
+    "done",
+    "complete",
+    "completed",
+}
 QUEST_DEL_VERBS = {"удалить", "удал", "бросить", "abandon", "rm", "del"}
 
 
 def parse_quest_command(text):
-    m = re.match(r'(?i)!?\s*квест\s+(.+)', text)
+    m = re.match(r"(?i)!?\s*квест\s+(.+)", text)
     if not m:
         return None
     body = m.group(1).strip()
-    first, _, rest = body.partition(' ')
-    verb = first.lower().strip(',.!')
+    first, _, rest = body.partition(" ")
+    verb = first.lower().strip(",.!")
     if verb in QUEST_DONE_VERBS:
         # название может прийти вместе с описанием "Название: опис"
         title = rest.strip() or first
-        title = title.split(':', 1)[0].strip()
+        title = title.split(":", 1)[0].strip()
         return ("quest_done", title)
     if verb in QUEST_DEL_VERBS:
         title = rest.strip() or first
-        title = title.split(':', 1)[0].strip()
+        title = title.split(":", 1)[0].strip()
         return ("quest_del", title)
     # добавление: "Название: описание" или "Название | описание"
-    body = re.split(r'\|', body, maxsplit=1)[0]
-    if ':' in body:
-        title, desc = body.split(':', 1)
+    body = re.split(r"\|", body, maxsplit=1)[0]
+    if ":" in body:
+        title, desc = body.split(":", 1)
         title, desc = title.strip(), desc.strip()
     else:
         title, desc = body.strip(), ""
@@ -863,24 +958,24 @@ def parse_quest_command(text):
 
 
 def parse_npc_command(text):
-    m = re.match(r'(?i)!?\s*npc\s+(\S+)\s*(.*)$', text)
+    m = re.match(r"(?i)!?\s*npc\s+(\S+)\s*(.*)$", text)
     if not m:
         return None
     # исключаем команды удаления
-    if re.match(r'(?i)!?\s*npc\s+(?:удал(?:ить)?|del|rm)\b', text):
+    if re.match(r"(?i)!?\s*npc\s+(?:удал(?:ить)?|del|rm)\b", text):
         return None
     name = m.group(1).strip("{}").strip()
     rest = m.group(2).strip()
     voice, note, relation = "", "", ""
-    parts = [p.strip() for p in re.split(r'\|', rest) if p.strip()]
+    parts = [p.strip() for p in re.split(r"\|", rest) if p.strip()]
     if parts:
         for p in parts:
-            if re.match(r'(?i)голос|voice', p):
-                mm = re.search(r'(?i)(?:голос|voice)\s*:?\s*(\S+)', p)
+            if re.match(r"(?i)голос|voice", p):
+                mm = re.search(r"(?i)(?:голос|voice)\s*:?\s*(\S+)", p)
                 if mm:
                     voice = mm.group(1)
-            elif re.match(r'(?i)отнош|rel', p):
-                mm = re.search(r'(?i)(?:отнош|rel)\s*:?\s*(\S+)', p)
+            elif re.match(r"(?i)отнош|rel", p):
+                mm = re.search(r"(?i)(?:отнош|rel)\s*:?\s*(\S+)", p)
                 if mm:
                     relation = mm.group(1)
             else:
@@ -895,7 +990,7 @@ def parse_npc_command(text):
 
 
 def parse_status_command(text):
-    m = re.match(r'(?i)!?\s*статус-эффект\s+(\S+)(?:\s+(\d+))?', text)
+    m = re.match(r"(?i)!?\s*статус-эффект\s+(\S+)(?:\s+(\d+))?", text)
     if not m:
         return None
     name = m.group(1).strip().lower()
@@ -904,10 +999,10 @@ def parse_status_command(text):
 
 
 def parse_macro_command(text):
-    m = re.match(r'(?i)!?\s*макрос\s+(\S+)\s*(?:=|:)\s*(.+)', text)
+    m = re.match(r"(?i)!?\s*макрос\s+(\S+)\s*(?:=|:)\s*(.+)", text)
     if m:
         return ("macro_add", (m.group(1).strip(), m.group(2).strip()))
-    m = re.match(r'(?i)!?\s*макрос\s+(?:удал(?:ить)?|del|rm)\s+(\S+)', text)
+    m = re.match(r"(?i)!?\s*макрос\s+(?:удал(?:ить)?|del|rm)\s+(\S+)", text)
     if m:
         return ("macro_del", m.group(1).strip())
     return None

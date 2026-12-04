@@ -30,6 +30,10 @@ _OLLAMA_SERVER_URL = os.getenv("OLLAMA_SERVER_URL", "http://localhost:11434").rs
     "/"
 )
 
+# Некоторые удалённые Ollama-прокси требуют Bearer-токен (например,
+# ollama-tail-proxy.py на serv). Токен НИКОГДА не хардкодим — только из .env.
+_OLLAMA_SERVER_API_KEY = os.getenv("OLLAMA_SERVER_API_KEY", "")
+
 # Базовые URL и модели по умолчанию для каждого провайдера.
 # Все провайдеры используют OpenAI-совместимый формат /chat/completions.
 PROVIDER_DEFS: list[dict] = [
@@ -71,6 +75,7 @@ PROVIDER_DEFS: list[dict] = [
     {
         "name": "Ollama-Server",
         "env_key": None,
+        "api_key_env": "OLLAMA_SERVER_API_KEY",
         # Адрес сервера задаётся ТОЛЬКО через .env (OLLAMA_SERVER_URL),
         # чтобы реальный IP никогда не попадал в репозиторий.
         "base_url": f"{_OLLAMA_SERVER_URL}/v1/chat/completions",
@@ -93,10 +98,21 @@ if os.getenv("OLLAMA_BASE_URL") and os.getenv("OLLAMA_MODEL"):
     )
 
 
+def ollama_headers() -> dict:
+    """Заголовки для удалённого Ollama:Bearer, если прокси требует токен."""
+    if _OLLAMA_SERVER_API_KEY:
+        return {"Authorization": f"Bearer {_OLLAMA_SERVER_API_KEY}"}
+    return {}
+
+
 def fetch_ollama_models(ollama_api_url: str) -> list:
     """Получает список доступных моделей из Ollama API."""
     try:
-        resp = requests.get(f"{ollama_api_url}/api/tags", timeout=5)
+        resp = requests.get(
+            f"{ollama_api_url}/api/tags",
+            headers=ollama_headers(),
+            timeout=5,
+        )
         if resp.status_code == 200:
             data = resp.json()
             return [m["name"] for m in data.get("models", [])]
@@ -162,7 +178,9 @@ def build_providers():
     """
     providers = []
     for p in PROVIDER_DEFS:
-        key = os.getenv(p["env_key"]) if p["env_key"] else None
+        key = os.getenv(p["env_key"]) if p["env_key"] else os.getenv(
+            p.get("api_key_env", ""), ""
+        )
         if key or p["name"] in ("Ollama", "Ollama-Server"):
             providers.append(
                 {
